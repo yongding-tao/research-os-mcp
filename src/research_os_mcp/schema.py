@@ -105,7 +105,7 @@ class RecordBase(Occurrence):
 
 
 class Claim(RecordBase):
-    kind: Literal["hypothesis"]
+    kind: Literal["hypothesis", "finding"]
     claim: Annotated[
         str, StringConstraints(strip_whitespace=True, min_length=1, max_length=6000)
     ]
@@ -123,6 +123,30 @@ class Claim(RecordBase):
         return self
 
 
+class Experiment(RecordBase):
+    kind: Literal["experiment"]
+    status: Literal["planned", "running", "completed", "failed", "cancelled"] = (
+        "planned"
+    )
+    run_id: Annotated[str, StringConstraints(max_length=300)] = ""
+    config_ref: Annotated[str, StringConstraints(max_length=1500)] = ""
+    code_ref: Annotated[str, StringConstraints(max_length=1000)] = ""
+    result_ref: Annotated[str, StringConstraints(max_length=1500)] = ""
+    metrics: dict[Annotated[str, StringConstraints(max_length=100)], float] = Field(
+        default_factory=dict, max_length=50
+    )
+
+    @model_validator(mode="after")
+    def provenance(self):
+        if self.status in ("running", "completed", "failed") and not (
+            self.run_id and self.config_ref and self.code_ref
+        ):
+            raise ValueError("Started experiments need run_id, config_ref and code_ref")
+        if self.status == "completed" and not self.result_ref:
+            raise ValueError("Completed experiments need result_ref")
+        return self
+
+
 class Decision(RecordBase):
     kind: Literal["decision"]
     status: Literal["proposed", "adopted", "reversed"] = "proposed"
@@ -131,7 +155,44 @@ class Decision(RecordBase):
     ]
 
 
-RecordData = Annotated[Claim | Decision, Field(discriminator="kind")]
+RecordData = Annotated[Claim | Experiment | Decision, Field(discriminator="kind")]
+
+
+class ProjectIntent(Model):
+    name: Short
+    objective: Text = ""
+    research_state: ResearchNarrativePatch | None = None
+
+
+class CreateProject(Model):
+    op: Literal["project.create"]
+    id: Identifier
+    data: ProjectIntent
+
+
+class ExecutionPatch(Model):
+    """Patch reported progress. Omitted fields are unchanged."""
+
+    summary: Annotated[str, StringConstraints(max_length=4000)] = ""
+    active_experiment_ids: list[Identifier] = Field(default_factory=list, max_length=30)
+    hosts: list[Short] = Field(default_factory=list, max_length=30)
+    checkpoints: list[Short] = Field(default_factory=list, max_length=30)
+    constraints: list[Short] = Field(default_factory=list, max_length=30)
+    issues: list[Short] = Field(default_factory=list, max_length=30)
+    findings: Annotated[str, StringConstraints(max_length=4000)] = ""
+
+    @model_validator(mode="after")
+    def nonempty(self):
+        if not self.model_fields_set:
+            raise ValueError("Include at least one progress field")
+        return self
+
+
+class UpdateExecution(Model):
+    op: Literal["project.execution.update"]
+    id: Identifier
+    expected_version: int = Field(ge=1)
+    data: ExecutionPatch
 
 
 class UpdateResearchNarrative(Model):
@@ -170,7 +231,13 @@ class UpdateStage(Model):
 
 
 Change = Annotated[
-    UpdateResearchNarrative | CreateRecord | UpdateRecord | CreateStage | UpdateStage,
+    CreateProject
+    | UpdateExecution
+    | UpdateResearchNarrative
+    | CreateRecord
+    | UpdateRecord
+    | CreateStage
+    | UpdateStage,
     Field(discriminator="op"),
 ]
 

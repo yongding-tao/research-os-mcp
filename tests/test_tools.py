@@ -35,9 +35,14 @@ class Toolkit(unittest.IsolatedAsyncioTestCase):
                 tool.annotations.readOnlyHint, tool.name != "commit_changes"
             )
         example = Path(__file__).resolve().parents[1].joinpath("README.md").read_text()
-        payload = json.loads(example.split("```json\n")[1].split("\n```")[0])
-        await server.call_tool("commit_changes", payload)
-        self.assertEqual(calls, [("commit_changes", payload)])
+        examples = [
+            json.loads(block.split("\n```")[0])
+            for block in example.split("```json\n")[1:]
+        ]
+        self.assertEqual(len(examples), 3)
+        for payload in examples:
+            await server.call_tool("commit_changes", payload)
+        self.assertEqual(calls, [("commit_changes", payload) for payload in examples])
 
     def test_version_required(self):
         with self.assertRaises(ValidationError):
