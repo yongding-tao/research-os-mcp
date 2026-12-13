@@ -1,10 +1,10 @@
 # Research OS MCP
 
-Connect a research assistant to a team project. Use the hosted Streamable HTTP service directly or run this package as a local stdio adapter. Includes a reusable Python tool registry and typed schemas. The team web app, database and identity provider are separately hosted.
+Connect a research assistant to a team workspace. Use the hosted Streamable HTTP service directly or run this package as a local stdio adapter. Includes a reusable Python tool registry and typed schemas. The team web app, database and identity provider are separately hosted.
 
 ## Connect
 
-Ask the project owner for an invitation. Open the invitation, create your account, select the project, and issue a personal connection key under **AI 接入**. Start with read access. The server enforces the intersection of membership and key permissions.
+Ask the project owner for an invitation. Open the invitation, create your account, then click your name in the top right and generate a personal key. One connection follows your current and future project memberships. Choose read-only to cap access across all projects. Older project-specific keys stay scoped to their original project.
 
 ### Streamable HTTP
 
@@ -24,16 +24,16 @@ Install from a checkout with Python 3.11+ and `python -m pip install .`. Set `RE
 
 ### 中文快速上手
 
-1. 接受项目邀请，登录团队版。进入「AI 接入」，选择项目并创建个人连接密钥。
+1. 接受项目邀请，登录团队版。点击右上角用户名，生成个人密钥。可选择「跟随项目权限」或「全部只读」。
 2. 支持远程 MCP 的工具直接填写 HTTPS 地址，认证选择 Bearer。支持本机 stdio 的工具也可以安装此包，配置上述两个环境变量。
 3. 在 AI 对话里说「用 Research OS 列出我能访问的项目，读取当前重点和下一步」。
-4. 有编辑权限时，可以说「把我们刚才讨论的假设保存为待验证记录，回读确认」。每个连接限定一个项目。成员可独立撤销密钥。
+4. 有编辑权限时，可以说「把我们刚才讨论的假设保存为待验证记录，回读确认」。一个连接可访问已加入的所有项目。管理员调整项目权限后立即生效，每次写入限一个项目。
 
 ## Tools
 
 | Tool | Purpose |
 | --- | --- |
-| list_projects | Discover the connected project |
+| list_projects | List accessible projects and their effective roles |
 | get_context | Read its state and changes since a cursor |
 | get_events | Page through updates in order |
 | get_record | Fetch evidence and revisions |
