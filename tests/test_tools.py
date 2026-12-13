@@ -28,11 +28,15 @@ class Toolkit(unittest.IsolatedAsyncioTestCase):
                 "get_stage",
                 "search_records",
                 "commit_changes",
+                "upload_attachment",
+                "list_attachments",
+                "get_attachment",
             },
         )
         for tool in tools:
             self.assertEqual(
-                tool.annotations.readOnlyHint, tool.name != "commit_changes"
+                tool.annotations.readOnlyHint,
+                tool.name not in ("commit_changes", "upload_attachment"),
             )
         example = Path(__file__).resolve().parents[1].joinpath("README.md").read_text()
         examples = [
